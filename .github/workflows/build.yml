@@ -59,14 +59,15 @@ jobs:
               resized.save(f"{path}/ic_launcher_foreground.png")
           '
 
-      - name: Build and Sign Release APK
-        run: |
+            - name: Build and Sign Release APK
+          run: |
           cd android
           ./gradlew assembleRelease
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)"
           keytool -genkey -v -keystore release.keystore -alias szhatfoto -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Agudin, OU=Dev, O=SzhatFoto, L=Voronezh, S=Voronezh, C=RU"
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore release.keystore -storepass 123456 app/build/outputs/apk/release/app-release-unsigned.apk szhatfoto
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/zipalign -v 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/SzhatFoto-release.apk
-
+          $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-key-alias szhatfoto --ks-pass pass:123456 --key-pass pass:123456 --out app/build/outputs/apk/release/SzhatFoto-release.apk app/build/outputs/apk/release/aligned.apk
+          
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
