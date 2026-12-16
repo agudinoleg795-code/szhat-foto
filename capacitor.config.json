@@ -1,0 +1,6 @@
+{
+  "appId": "ru.agudin.szhatfoto",
+  "appName": "Сжать Фото",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
