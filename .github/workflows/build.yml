@@ -44,6 +44,7 @@ jobs:
 
       - name: Generate Full-Bleed App Icons
         run: |
+          python3 -m pip install --break-system-packages pillow
           python3 -c '
           from PIL import Image
           import os
