@@ -39,7 +39,7 @@ jobs:
         run: |
           sed -i 's/mavenCentral()/mavenCentral()\n        maven { url "https:\/\/maven.yandex.net\/repository\/mobileads" }/g' android/build.gradle || true
           sed -i 's/mavenCentral()/mavenCentral()\n        maven { url "https:\/\/maven.yandex.net\/repository\/mobileads" }/g' android/settings.gradle || true
-          sed -i 's/dependencies {/dependencies {\n    implementation "com.yandex.android:mobileads:7.9.0"/g' android/app/build.gradle
+          sed -i 's/dependencies {/dependencies {\n    implementation "com.yandex.android:mobileads:8.0.0"/g' android/app/build.gradle
           cp MainActivity.java android/app/src/main/java/ru/agudin/szhatfoto/MainActivity.java
 
       - name: Generate Full-Bleed App Icons
