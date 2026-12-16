@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Сжать Фото</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: #0d0b26 url('bg.png') no-repeat center center fixed;
+      background-size: cover;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 14px 36px;
+    }
+    .app-box {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(15, 18, 45, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 24px;
+      padding: 20px 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+    }
+    h1 { text-align: center; font-size: 22px; font-weight: 700; margin-bottom: 16px; letter-spacing: 0.3px; }
+    .upload-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 15px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      border-radius: 16px; font-size: 16px; font-weight: 600;
+      cursor: pointer; text-align: center; border: none; color: #fff;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+    }
+    .upload-btn:active { transform: scale(0.98); }
+    #fileInput { display: none; }
+    .workspace { display: none; margin-top: 18px; }
+      .preview-wrap {
+      width: 100%; height: 190px; border-radius: 14px; overflow: hidden;
+      background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.1);
+    }
+    .preview-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .stats {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255,255,255,0.08); padding: 12px 14px; border-radius: 14px;
+      margin-bottom: 14px; font-size: 14px;
+    }
+    .stats span b { display: block; font-size: 16px; margin-top: 2px; }
+    .new-size b { color: #34d399; }
+    .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .preset-btn {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+      color: #fff; padding: 9px 6px; border-radius: 12px; font-size: 12px; font-weight: 500;
+      cursor: pointer; text-align: center;
+    }
+    .preset-btn.active { background: rgba(99, 102, 241, 0.45); border-color: #818cf8; }
+    .control-group { margin-bottom: 15px; }
+    .control-header { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; color: #e2e8f0; }
+    input[type="range"] { width: 100%; accent-color: #6366f1; height: 6px; cursor: pointer; }
+    .formats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .fmt-btn {
+      padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08); color: #fff; font-weight: 600; cursor: pointer;
+    }
+    .fmt-btn.active { background: #4f46e5; border-color: #818cf8; }
+    .save-btn {
+      width: 100%; padding: 16px; border-radius: 16px; border: none;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff; font-size: 17px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+    }
+    .save-btn:active { transform: scale(0.98); }
+    .hint { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="app-box">
+    <h1>Сжать Фото</h1>
+    <label for="fileInput" class="upload-btn">📁 Выбрать фото из галереи</label>
+    <input type="file" id="fileInput" accept="image/*">
+
+    <div class="workspace" id="workspace">
+      <div class="preview-wrap"><img id="previewImg" alt="Предпросмотр"></div>
+
+      <div class="stats">
+        <span>Было:<b id="origSize">0 КБ</b></span>
+        <span style="opacity:0.5;">➔</span>
+        <span class="new-size">Стало:<b id="newSize">0 КБ</b></span>
+      </div>
+
+      <div class="presets">
+        <button class="preset-btn" onclick="applyPreset(70, 1400, this)">Документы<br><small>Госуслуги</small></button>
+        <button class="preset-btn active" onclick="applyPreset(80, 1920, this)">Авито<br><small>Баланс</small></button>
+        <button class="preset-btn" onclick="applyPreset(45, 1000, this)">Минимум<br><small>Легкий вес</small></button>
+      </div>
+
+      <div class="control-group" id="qualityGroup">
+        <div class="control-header"><span>Качество</span><b id="qVal">80%</b></div>
+        <input type="range" id="qualityRange" min="10" max="100" value="80">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>Макс. ширина</span><b id="wVal">1920 px</b></div>
+        <input type="range" id="widthRange" min="300" max="4000" step="50" value="1920">
+      </div>
+
+      <div class="formats">
+        <button class="fmt-btn active" id="btnJpg" onclick="setFormat('image/jpeg')">JPG</button>
+        <button class="fmt-btn" id="btnPng" onclick="setFormat('image/png')">PNG</button>
+      </div>
+
+      <button class="save-btn" onclick="handleSave()">⬇️ Скачать сжатое фото</button>
+      <div class="hint" id="pngHint" style="display:none;">Для PNG размер уменьшается ползунком ширины</div>
+    </div>
+  </div>
+            <script>
+    const fileInput = document.getElementById('fileInput');
+    const workspace = document.getElementById('workspace');
+    const previewImg = document.getElementById('previewImg');
+    const origSizeEl = document.getElementById('origSize');
+    const newSizeEl = document.getElementById('newSize');
+    const qualityRange = document.getElementById('qualityRange');
+    const widthRange = document.getElementById('widthRange');
+    const qVal = document.getElementById('qVal');
+    const wVal = document.getElementById('wVal');
+    const qualityGroup = document.getElementById('qualityGroup');
+    const pngHint = document.getElementById('pngHint');
+
+    let sourceImg = new Image();
+    let currentFormat = 'image/jpeg';
+    let compressedBlob = null;
+    let origFileName = 'photo';
+    let lastAdTime = 0;
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' Б';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' КБ';
+      return (bytes / 1048576).toFixed(2) + ' МБ';
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      origFileName = file.name.replace(/\.[^/.]+$/, "");
+      origSizeEl.textContent = formatBytes(file.size);
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        sourceImg.onload = () => {
+          const maxW = Math.min(sourceImg.width, 1920);
+          widthRange.max = sourceImg.width;
+          widthRange.value = maxW;
+          wVal.textContent = maxW + ' px';
+          workspace.style.display = 'block';
+          compressNow();
+        };
+        sourceImg.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function applyPreset(q, maxW, btn) {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      qualityRange.value = q;
+      qVal.textContent = q + '%';
+      const targetW = sourceImg.width ? Math.min(sourceImg.width, maxW) : maxW;
+      widthRange.value = targetW;
+      wVal.textContent = targetW + ' px';
+      compressNow();
+    }
+
+    function setFormat(fmt) {
+      currentFormat = fmt;
+      document.getElementById('btnJpg').classList.toggle('active', fmt === 'image/jpeg');
+      document.getElementById('btnPng').classList.toggle('active', fmt === 'image/png');
+      qualityGroup.style.display = fmt === 'image/png' ? 'none' : 'block';
+      pngHint.style.display = fmt === 'image/png' ? 'block' : 'none';
+      compressNow();
+    }
+
+    qualityRange.addEventListener('input', () => {
+      qVal.textContent = qualityRange.value + '%';
+      compressNow();
+    });
+
+    widthRange.addEventListener('input', () => {
+      wVal.textContent = widthRange.value + ' px';
+      compressNow();
+    });
+
+    function compressNow() {
+      if (!sourceImg.src) return;
+      const targetW = parseInt(widthRange.value, 10);
+      const scale = targetW / sourceImg.width;
+      const targetH = Math.round(sourceImg.height * scale);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(sourceImg, 0, 0, targetW, targetH);
+
+      const q = parseInt(qualityRange.value, 10) / 100;
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        compressedBlob = blob;
+        newSizeEl.textContent = formatBytes(blob.size);
+        previewImg.src = URL.createObjectURL(blob);
+      }, currentFormat, q);
+    }
+
+    function triggerDownload() {
+      if (!compressedBlob) return;
+      const ext = currentFormat === 'image/png' ? 'png' : 'jpg';
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(compressedBlob);
+      link.download = origFileName + '_compressed.' + ext;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function handleSave() {
+      if (!compressedBlob) return;
+      const now = Date.now();
+      if (window.Android && typeof window.Android.showInterstitial === 'function' && (now - lastAdTime > 60000)) {
+        lastAdTime = now;
+        window.Android.showInterstitial();
+        setTimeout(triggerDownload, 600);
+      } else {
+        triggerDownload();
+      }
+    }
+  </script>
+</body>
+</html>
